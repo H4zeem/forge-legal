@@ -88,12 +88,20 @@ class LegalSiteTests(unittest.TestCase):
         self.assertRegex(version or '', r'^\d+\.\d+\.\d+$')
         for page in self.pages:
             self.assertEqual(page.version, version)
-        self.assertIn(f'FORGE {version}', (ROOT / 'index.html').read_text())
+        for name in ('index.html', 'terms.html', 'support.html'):
+            self.assertIn(f'FORGE {version}', (ROOT / name).read_text())
 
     def test_policies_have_matching_effective_dates(self):
         dates = [re.search(r'Effective date: ([^<]+)', (ROOT / name).read_text())[1]
                  for name in ('privacy.html', 'terms.html')]
         self.assertEqual(dates[0], dates[1])
+
+    def test_pro_active_installation_limit_is_disclosed(self):
+        for name in ('privacy.html', 'terms.html', 'support.html'):
+            text = (ROOT / name).read_text()
+            with self.subTest(page=name):
+                self.assertIn('12 active installations', text)
+                self.assertIn('seven-day window', text)
 
     def test_removed_paid_logging_and_reward_claims_do_not_return(self):
         text = ' '.join(page.path.read_text() for page in self.pages)
